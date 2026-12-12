@@ -303,6 +303,7 @@ def login():
 @app.post("/logout")
 def logout():
     session.pop("admin", None)
+    session.pop("org", None)
     return redirect(url_for("home"))
 
 
@@ -479,130 +480,328 @@ PAGES = {
 "base.html": """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>EventPass</title>
 <style>
-:root{--bg:#07170f;--card:#0f2a1d;--ink:#eafff0;--main:#14784a;--leaf:#a6ff4d;--soft:#17402b}
-body.contrast{--bg:#000;--card:#000;--ink:#fff;--main:#005a2b;--leaf:#ffe600;--soft:#222}
-*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+:root{--bg:#07170f;--card:#0f2a1d;--card2:#143625;--ink:#ecfff2;--muted:#a3cab3;--main:#15804e;--main2:#1ea364;--leaf:#a6ff4d;--soft:#1a422d;--border:#26593e;--danger:#b91c1c;--warn:#f59e0b}
+body.contrast{--bg:#000;--card:#000;--card2:#111;--ink:#fff;--muted:#fff;--main:#006633;--main2:#008040;--leaf:#ffe600;--soft:#222;--border:#ffe600;--danger:#c81e1e;--warn:#ffe600}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#0d2e1e 0%,var(--bg) 55%);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+body.contrast{background:#000}
 html.big{font-size:125%}
-nav{background:var(--main);padding:14px 5%;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-nav a{color:#fff;text-decoration:none} nav a:first-child{font-weight:800;font-size:1.3rem;margin-right:auto}
-nav button{border:1px solid #fff;margin:0;padding:4px 10px}
-main{max-width:880px;margin:auto;padding:20px}
-.hero{background:var(--main);color:#fff;border-radius:40px 8px;padding:32px;margin-bottom:20px}
-.hero h1{margin:0;font-size:2.2rem;line-height:1.2} .hero b{color:var(--leaf);font-size:1.6rem}
-.card{background:var(--card);border:1px solid var(--leaf);border-left:8px solid var(--leaf);border-radius:28px 8px;padding:20px;margin:16px 0;overflow-x:auto}
-input,textarea,select{width:100%;padding:11px;margin:5px 0;border:1px solid #6b8f76;border-radius:10px;font:inherit;background:var(--card);color:var(--ink)}
-button,.btn{background:var(--main);color:#fff;border:0;border-radius:20px;padding:9px 18px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 0}
+.skip{position:absolute;left:-9999px;background:var(--leaf);color:#000;padding:8px 14px;border-radius:8px;font-weight:700}
+.skip:focus{left:12px;top:12px;z-index:50}
+nav{position:sticky;top:0;z-index:20;background:rgba(12,56,35,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 5%;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+body.contrast nav{background:var(--main)}
+nav a{color:#fff;text-decoration:none;padding:6px 12px;border-radius:99px;font-weight:500;transition:background .15s}
+nav a:hover{background:rgba(255,255,255,.14)}
+nav a:first-child{font-weight:800;font-size:1.25rem;margin-right:auto;padding-left:0;background:none;letter-spacing:-.02em}
+nav button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;margin:0;padding:5px 12px;border-radius:99px;font-size:.9rem}
+main{max-width:960px;margin:auto;padding:24px 18px 56px}
+h1,h2,h3{line-height:1.25;margin:0 0 10px}
+.muted{color:var(--muted)}
+.hero{background:linear-gradient(125deg,#0b6b45 0%,#0b5563 55%,#352770 100%);color:#fff;border:1px solid rgba(166,255,77,.35);border-radius:26px;padding:34px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.hero h1{font-size:2.2rem;letter-spacing:-.02em;margin-bottom:10px}
+.hero .stat-line{font-size:1.05rem;margin:0 0 18px;opacity:.95}
+.hero b{color:var(--leaf);font-size:1.4rem}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:16px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center}
+.kpi b{display:block;font-size:1.8rem;color:var(--leaf);line-height:1.2}
+.card{background:var(--card);border:1px solid var(--border);border-left:6px solid var(--leaf);border-radius:18px;padding:20px;margin:14px 0;overflow-x:auto;box-shadow:0 10px 26px rgba(0,0,0,.35);transition:transform .18s,border-color .18s}
+.grid .card{margin:0;display:flex;flex-direction:column;justify-content:space-between}
+.card:hover{transform:translateY(-2px);border-color:var(--leaf)}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.82rem;font-weight:700;background:var(--soft);color:var(--leaf);border:1px solid var(--border)}
+.pill-yes{background:#124d2c;color:#b8ff85;border-color:#2e8555}
+.pill-no{background:#332613;color:#fcd34d;border-color:#92400e}
+.pill-warn{background:#451a03;color:#fde68a;border-color:#d97706}
+.access-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft)}
+.access-row:last-child{border-bottom:0}
+.search-bar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.search-bar input{flex:1;min-width:210px;margin:0}
+label{display:block;font-weight:600;margin-top:8px}
+label.check{display:flex;align-items:center;gap:9px;font-weight:400;margin:6px 0;cursor:pointer}
+input,textarea,select{width:100%;padding:11px 13px;margin:5px 0 8px;border:1px solid var(--border);border-radius:12px;font:inherit;background:var(--card2);color:var(--ink)}
+input[type=checkbox]{width:auto;margin:0;accent-color:var(--leaf)}
+button,.btn{background:var(--main);color:#fff;border:1px solid transparent;border-radius:99px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 0;transition:background .15s,box-shadow .15s}
+button:hover,.btn:hover{background:var(--main2);box-shadow:0 0 14px rgba(166,255,77,.35)}
+.btn-outline{background:transparent;border:1px solid var(--leaf);color:var(--ink)}
+.btn-outline:hover{background:rgba(166,255,77,.14)}
+.btn-danger{background:var(--danger)}
+.btn-danger:hover{background:#dc2626;box-shadow:0 0 14px rgba(220,38,38,.4)}
 :focus-visible{outline:3px solid #ff9800;outline-offset:2px}
-a{color:inherit} img{max-width:100%;background:#fff;border-radius:8px}
-table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid var(--soft);text-align:left}
-.flash{background:var(--soft);border-radius:12px;padding:12px} form.inline{display:inline}
-.bar{background:var(--soft);border-radius:9px} .bar div{background:var(--leaf);height:12px;border-radius:9px}
-.hero{background:linear-gradient(120deg,#0b6b45,#0a5566,#3b2a78);box-shadow:0 0 40px #a6ff4d33}
-.card{box-shadow:0 8px 30px #0006;transition:transform .2s} .card:hover{transform:translateY(-3px)}
-.btn:hover,button:hover{box-shadow:0 0 14px var(--leaf)}
-@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
-@media print{body{--bg:#fff;--card:#fff;--ink:#000} .card{box-shadow:none}}
+a{color:inherit}
+img{max-width:100%;background:#fff;border-radius:12px;padding:10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 8px;border-bottom:1px solid var(--soft);text-align:left}
+th{color:var(--muted);font-size:.9rem}
+.flash{background:var(--soft);border-left:5px solid var(--leaf);border-radius:12px;padding:12px 16px;margin:10px 0;font-weight:500}
+form.inline{display:inline}
+.bar{background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar div{background:linear-gradient(90deg,var(--main2),var(--leaf));height:11px;border-radius:99px}
+.code-box{background:var(--card2);border:1px dashed var(--leaf);border-radius:12px;padding:10px 14px;display:inline-block;font-family:ui-monospace,monospace;font-size:1.15rem;letter-spacing:.08em}
+@media(max-width:640px){.hero{padding:22px;border-radius:18px}.hero h1{font-size:1.65rem}main{padding:16px 12px 40px}}
+@media(prefers-reduced-motion:reduce){.card,nav a,button,.btn{transition:none}.card:hover{transform:none}}
+@media print{body{background:#fff;--bg:#fff;--card:#fff;--ink:#000} .card{box-shadow:none;border:2px solid #1b5e3a} nav,.no-print{display:none}}
 </style></head><body>
+<a class="skip" href="#main">Skip to content</a>
 <nav><a href="/">🌿 EventPass</a>{% if session.admin %}<a href="/admin">Dashboard</a><a href="/admin/new">Create event</a>
 <a href="/checkin">Check-in</a><a href="/">View site</a>
 {% else %}<a href="/">{{ t('Events') }}</a><a href="/my">{{ t('My tickets') }}</a><a href="/login">{{ t('Organiser login') }}</a>{% endif %}
 <a href="/language">हिन्दी / English</a>
 <button type="button" onclick="document.documentElement.classList.toggle('big')">Text size</button>
 <button type="button" onclick="document.body.classList.toggle('contrast')">Contrast</button></nav>
-<main>{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+<main id="main">{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
 {% block body %}{% endblock %}</main></body></html>""",
 
-"home.html": """{% extends "base.html" %}{% block body %}<div class="hero"><h1>{{ t('Go paperless. Every ticket is digital.') }}</h1>
-<p><b>{{ saved }}</b> paper tickets saved so far</p>
-<a class="btn" href="#events">I am a participant</a> <a class="btn" href="/admin">I am an organiser</a></div><h2 id="events">{{ t('Find your next event') }}</h2>
-<form><input name="q" value="{{ q }}" placeholder="Search by name or category, then press Enter"></form>
-{% for e in events %}<div class="card"><h2>{{ e.title }}</h2>
-<p>{{ e.category }} at {{ e.venue }}<br>{{ e.start|nice }} ({{ e.start|countdown }})<br>
-<b>{{ left[e.id] ~ ' seats left' if left[e.id] else 'Full, waitlist open' }}</b></p>
-<a class="btn" href="/event/{{ e.id }}">{{ t('View and register') }}</a></div>
-{% else %}<p>No events found.</p>{% endfor %}{% endblock %}""",
+"home.html": """{% extends "base.html" %}{% block body %}
+<div class="hero">
+  <span class="pill" style="margin-bottom:12px">Eco-Friendly Digital Passes</span>
+  <h1>{{ t('Go paperless. Every ticket is digital.') }}</h1>
+  <p class="stat-line"><b>{{ saved }}</b> paper tickets saved so far</p>
+  <div class="actions">
+    <a class="btn" href="#events">I am a participant</a>
+    <a class="btn btn-outline" href="/admin">I am an organiser</a>
+  </div>
+</div>
+<h2 id="events">{{ t('Find your next event') }}</h2>
+<form class="search-bar">
+  <input name="q" value="{{ q }}" aria-label="Search events" placeholder="Search by name or category, then press Enter">
+  <button>Search</button>
+  {% if q %}<a class="btn btn-outline" href="/">Clear</a>{% endif %}
+</form>
+<div class="grid">
+{% for e in events %}<div class="card">
+  <div>
+    <div class="row-between" style="margin-bottom:10px">
+      <span class="pill">{{ e.category }}</span>
+      <span class="muted">{{ e.start|countdown }}</span>
+    </div>
+    <h2>{{ e.title }}</h2>
+    <p class="muted">{{ e.venue }}<br>{{ e.start|nice }}</p>
+  </div>
+  <div>
+    <p style="margin:8px 0 12px">
+      <span class="pill {{ 'pill-yes' if left[e.id] else 'pill-no' }}">
+        {{ left[e.id] ~ ' seats left' if left[e.id] else 'Full, waitlist open' }}
+      </span>
+    </p>
+    <a class="btn" href="/event/{{ e.id }}">{{ t('View and register') }}</a>
+  </div>
+</div>
+{% else %}<div class="card"><p>No events found.</p></div>{% endfor %}
+</div>{% endblock %}""",
 
-"event.html": """{% extends "base.html" %}{% block body %}<h1>{{ e.title }}</h1>
-<p>{{ e.venue }}<br>{{ e.start|nice }} to {{ e.end|nice }}</p><p>{{ e.description }}</p>
-<a class="btn" href="https://wa.me/?text={{ (e.title ~ ' ' ~ request.url)|urlencode }}">Share on WhatsApp</a>
-{% for u in updates %}<p class="flash">{{ u.posted }}: {{ u.message }}</p>{% endfor %}
-<div class="card"><h3>Access Match</h3>{% for a in ACCESS %}<div>{{ a }}: <b>{{ 'Available' if a in (e.access or '') else 'Not available' }}</b></div>{% endfor %}</div>
-<div class="card"><h3>{{ 'Register (' ~ left ~ ' seats left)' if left else 'Join the waitlist' }}</h3>
-<form method="post">""" + TOKEN + """<input name="name" placeholder="Full name" required>
-<input name="email" type="email" placeholder="Email" required><input name="phone" placeholder="Phone">
-<p><label>How will you travel?<br><select name="travel">{% for t, p in POINTS.items() %}<option value="{{ t }}">{{ t }} (+{{ p }} eco points)</option>{% endfor %}</select></label></p>
-<p><b>Do you need any of these? (optional)</b><br>{% for a in ACCESS %}<label><input type="checkbox" name="needs" value="{{ a }}" style="width:auto"> {{ a }}</label><br>{% endfor %}</p>
-<button>{{ t('Register') }}</button></form></div>{% endblock %}""",
+"event.html": """{% extends "base.html" %}{% block body %}
+<div class="card">
+  <div class="row-between" style="margin-bottom:8px">
+    <span class="pill">{{ e.category }}</span>
+    <span class="pill {{ 'pill-yes' if left else 'pill-no' }}">{{ left ~ ' seats left' if left else 'Waitlist open' }}</span>
+  </div>
+  <h1>{{ e.title }}</h1>
+  <p class="muted">{{ e.venue }} &bull; {{ e.start|nice }} to {{ e.end|nice }}</p>
+  <p>{{ e.description }}</p>
+  <div class="actions">
+    <a class="btn btn-outline" href="https://wa.me/?text={{ (e.title ~ ' ' ~ request.url)|urlencode }}">Share on WhatsApp</a>
+  </div>
+</div>
+{% for u in updates %}<p class="flash"><b>Update ({{ u.posted }}):</b> {{ u.message }}</p>{% endfor %}
+<div class="grid">
+  <div class="card">
+    <h3>Access Match</h3>
+    <p class="muted" style="margin-top:0">Check what this event provides before registering:</p>
+    {% for a in ACCESS %}
+    <div class="access-row">
+      <span>{{ a }}</span>
+      <span class="pill {{ 'pill-yes' if a in (e.access or '') else 'pill-no' }}">{{ 'Available' if a in (e.access or '') else 'Not available' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3>{{ 'Register (' ~ left ~ ' seats left)' if left else 'Join the waitlist' }}</h3>
+    <form method="post">""" + TOKEN + """
+      <label for="reg-name">Full name</label>
+      <input id="reg-name" name="name" placeholder="Full name" required>
+      <label for="reg-email">Email</label>
+      <input id="reg-email" name="email" type="email" placeholder="Email" required>
+      <label for="reg-phone">Phone</label>
+      <input id="reg-phone" name="phone" placeholder="Phone">
+      <label for="reg-travel">How will you travel?</label>
+      <select id="reg-travel" name="travel">{% for t, p in POINTS.items() %}<option value="{{ t }}">{{ t }} (+{{ p }} eco points)</option>{% endfor %}</select>
+      <p style="margin:12px 0 4px"><b>Do you need any of these? (optional)</b></p>
+      {% for a in ACCESS %}<label class="check"><input type="checkbox" name="needs" value="{{ a }}"> {{ a }}</label>{% endfor %}
+      <button style="margin-top:12px;width:100%">{{ t('Register') }}</button>
+    </form>
+  </div>
+</div>{% endblock %}""",
 
-"ticket.html": """{% extends "base.html" %}{% block body %}<div class="card">
-<h1>{{ r.title }}</h1><p>{{ r.name }}<br>{{ r.venue }}, {{ r.start|nice }}</p>
-<h3>Status: {{ r.status|title }}{% if r.checked %}, checked in{% endif %}</h3>
-{% if r.status == 'confirmed' %}<img width="200" alt="Ticket QR code" src="data:image/svg+xml;base64,{{ qr }}">{% endif %}
-<p>Ticket code: <b>{{ r.code }}</b> (save this)</p>
-<p>Travel: {{ r.travel or 'Not given' }}. Eco points: <b>{{ POINTS.get(r.travel, 0) }}</b></p>
-<a class="btn" href="/calendar/{{ r.code }}">Add to calendar</a>
-{% if r.checked %}<a class="btn" href="/certificate/{{ r.code }}">Get certificate</a>{% endif %}
-<form method="post" action="/cancel/{{ r.code }}">""" + TOKEN + """<button>{{ t('Cancel registration') }}</button></form></div>
-{% for u in updates %}<p class="flash">{{ u.posted }}: {{ u.message }}</p>{% endfor %}{% endblock %}""",
+"ticket.html": """{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:560px;margin:auto">
+  <div class="row-between">
+    <span class="pill {{ 'pill-yes' if r.status == 'confirmed' else 'pill-no' }}">{{ r.status|title }}{% if r.checked %} &bull; Checked in{% endif %}</span>
+    <span class="pill">+{{ POINTS.get(r.travel, 0) }} eco points</span>
+  </div>
+  <h1 style="margin-top:12px">{{ r.title }}</h1>
+  <p class="muted">{{ r.name }} &bull; {{ r.venue }}<br>{{ r.start|nice }}</p>
+  {% if r.status == 'confirmed' %}
+  <div style="text-align:center;margin:16px 0">
+    <img width="210" alt="Ticket QR code" src="data:image/svg+xml;base64,{{ qr }}">
+  </div>
+  {% endif %}
+  <p>Ticket code: <span class="code-box">{{ r.code }}</span></p>
+  <p class="muted">Travel choice: <b>{{ r.travel or 'Not given' }}</b></p>
+  <div class="actions">
+    <a class="btn" href="/calendar/{{ r.code }}">Add to calendar</a>
+    {% if r.checked %}<a class="btn btn-outline" href="/certificate/{{ r.code }}">Get certificate</a>{% endif %}
+    <form class="inline" method="post" action="/cancel/{{ r.code }}">""" + TOKEN + """<button class="btn-danger">{{ t('Cancel registration') }}</button></form>
+  </div>
+</div>
+{% for u in updates %}<p class="flash"><b>Update ({{ u.posted }}):</b> {{ u.message }}</p>{% endfor %}{% endblock %}""",
 
 "my.html": """{% extends "base.html" %}{% block body %}<h1>My tickets</h1>
-<div class="hero"><h2>Eco passport: {{ {'Seed':'🌰','Sapling':'🌱','Tree':'🌳'}[level] }} {{ level }}</h2>
-<p>{{ points }} eco points from events you attended. Sapling at 20, Tree at 60.</p></div>
-{% for t in tickets %}<div class="card"><a href="/ticket/{{ t.code }}">{{ t.title }}</a>: {{ t.status }}</div>
-{% else %}<p>No tickets in this browser yet.</p>{% endfor %}
-<form method="post">""" + TOKEN + """<input name="code" placeholder="Enter ticket code" required>
-<button>Find ticket</button></form>{% endblock %}""",
+<div class="hero">
+  <h2>Eco passport: {{ {'Seed':'🌰','Sapling':'🌱','Tree':'🌳'}[level] }} {{ level }}</h2>
+  <p style="margin:6px 0">{{ points }} eco points from events you attended. Sapling at 20, Tree at 60.</p>
+  <div class="bar"><div style="width:{{ [100, (points * 100 // 60)]|min }}%"></div></div>
+</div>
+<div class="grid">
+{% for t in tickets %}<div class="card">
+  <div>
+    <span class="pill {{ 'pill-yes' if t.status == 'confirmed' else 'pill-no' }}">{{ t.status|title }}</span>
+    <h3 style="margin-top:10px">{{ t.title }}</h3>
+    <p class="muted">{{ t.venue }} &bull; {{ t.start|nice }}</p>
+  </div>
+  <a class="btn" href="/ticket/{{ t.code }}">Open ticket ({{ t.code }})</a>
+</div>
+{% else %}<div class="card"><p>No tickets in this browser yet.</p></div>{% endfor %}
+</div>
+<div class="card">
+  <h3>Find a ticket by code</h3>
+  <form method="post" class="search-bar" style="margin-bottom:0">""" + TOKEN + """
+    <input id="find-code" name="code" aria-label="Ticket code" placeholder="Enter ticket code" required>
+    <button>Find ticket</button>
+  </form>
+</div>{% endblock %}""",
 
-"login.html": """{% extends "base.html" %}{% block body %}<h1>Organiser login</h1>
-<form method="post">""" + TOKEN + """<input name="username" placeholder="Organiser name (leave empty for main admin)">
-<input type="password" name="password" placeholder="Password" required>
-<button>Log in</button> <button name="action" value="signup">Create account</button></form>{% endblock %}""",
+"login.html": """{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:480px;margin:24px auto">
+  <h1>Organiser login</h1>
+  <p class="muted">Leave organiser name empty for main admin, or enter your name to sign in or create an account.</p>
+  <form method="post">""" + TOKEN + """
+    <label for="org-user">Organiser name</label>
+    <input id="org-user" name="username" placeholder="Organiser name (leave empty for main admin)">
+    <label for="org-pass">Password</label>
+    <input id="org-pass" type="password" name="password" placeholder="Password" required>
+    <div class="actions" style="margin-top:10px">
+      <button>Log in</button>
+      <button class="btn-outline" name="action" value="signup">Create account</button>
+    </div>
+  </form>
+</div>{% endblock %}""",
 
-"admin.html": """{% extends "base.html" %}{% block body %}<h1>Organiser dashboard</h1>
-<div class="card"><b>{{ events|length }}</b> events. <b>{{ stats.values()|sum(attribute='0') }}</b> confirmed.
-<b>{{ stats.values()|sum(attribute='1') }}</b> waiting. <b>{{ stats.values()|sum(attribute='2') }}</b> attended.</div>
-<a class="btn" href="/admin/new">Create event</a>
-<form class="inline" method="post" action="/logout">""" + TOKEN + """<button>Log out</button></form>
-{% for e in events %}{% set s = stats[e.id] %}<div class="card"><h3>{{ e.title }}</h3>
-<p>Confirmed {{ s[0] }} of {{ e.seats }}. Waitlist {{ s[1] }}. Present {{ s[2] }}.</p>
-<div class="bar"><div style="width:{{ s[3] }}%"></div></div>
-{% for n, total in needs[e.id].items() %}<p>{{ n }}: {{ total }} requested{% if n not in (e.access or '') %} <b>(not arranged yet)</b>{% endif %}</p>{% endfor %}
-<a class="btn" href="/admin/people/{{ e.id }}">Participants and updates</a>
-<a class="btn" href="/admin/edit/{{ e.id }}">Edit</a>
-<form class="inline" method="post" action="/admin/draw/{{ e.id }}">""" + TOKEN + """<button>Lucky draw</button></form>
-<form class="inline" method="post" action="/admin/remind/{{ e.id }}">""" + TOKEN + """<button>Email reminder</button></form>
-<form class="inline" method="post" action="/admin/delete/{{ e.id }}">""" + TOKEN + """<label>
-<input type="checkbox" required style="width:auto"> confirm</label> <button>Delete</button></form></div>{% endfor %}{% endblock %}""",
+"admin.html": """{% extends "base.html" %}{% block body %}
+<div class="row-between" style="margin-bottom:14px">
+  <h1>Organiser dashboard</h1>
+  <div class="actions">
+    <a class="btn" href="/admin/new">+ Create event</a>
+    <form class="inline" method="post" action="/logout">""" + TOKEN + """<button class="btn-outline">Log out</button></form>
+  </div>
+</div>
+<div class="kpi-grid">
+  <div class="kpi"><b>{{ events|length }}</b><span>Events</span></div>
+  <div class="kpi"><b>{{ stats.values()|sum(attribute='0') }}</b><span>Confirmed</span></div>
+  <div class="kpi"><b>{{ stats.values()|sum(attribute='1') }}</b><span>Waiting</span></div>
+  <div class="kpi"><b>{{ stats.values()|sum(attribute='2') }}</b><span>Attended</span></div>
+</div>
+{% for e in events %}{% set s = stats[e.id] %}<div class="card">
+  <div class="row-between">
+    <h3 style="margin:0">{{ e.title }}</h3>
+    <span class="pill">{{ e.category }} &bull; {{ e.start|nice }}</span>
+  </div>
+  <p class="muted" style="margin:8px 0 4px">Confirmed {{ s[0] }} of {{ e.seats }} &bull; Waitlist {{ s[1] }} &bull; Present {{ s[2] }}</p>
+  <div class="bar"><div style="width:{{ s[3] }}%"></div></div>
+  {% if needs[e.id] %}
+  <div style="margin:10px 0">
+    {% for n, total in needs[e.id].items() %}
+    <div class="access-row">
+      <span>{{ n }}: <b>{{ total }}</b> requested</span>
+      {% if n not in (e.access or '') %}<span class="pill pill-warn">Not arranged yet</span>{% else %}<span class="pill pill-yes">Offered</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="actions" style="margin-top:10px">
+    <a class="btn" href="/admin/people/{{ e.id }}">Participants &amp; updates</a>
+    <a class="btn btn-outline" href="/admin/edit/{{ e.id }}">Edit</a>
+    <form class="inline" method="post" action="/admin/draw/{{ e.id }}">""" + TOKEN + """<button class="btn-outline">Lucky draw</button></form>
+    <form class="inline" method="post" action="/admin/remind/{{ e.id }}">""" + TOKEN + """<button class="btn-outline">Email reminder</button></form>
+    <form class="inline" method="post" action="/admin/delete/{{ e.id }}">""" + TOKEN + """<label class="check" style="display:inline-flex;margin:0 6px">
+      <input type="checkbox" required> confirm</label> <button class="btn-danger">Delete</button></form>
+  </div>
+</div>{% else %}<div class="card"><p>No events yet. Click <b>+ Create event</b> to publish your first one.</p></div>{% endfor %}{% endblock %}""",
 
-"form.html": """{% extends "base.html" %}{% block body %}<h1>Event details</h1><form method="post">""" + TOKEN + """
-<input name="title" placeholder="Title" value="{{ e.title }}" required>
-<input name="category" placeholder="Category" value="{{ e.category }}" required>
-<input name="venue" placeholder="Venue" value="{{ e.venue }}" required>
-<label>Starts<input type="datetime-local" name="start" value="{{ e.start }}" required></label>
-<label>Ends<input type="datetime-local" name="end" value="{{ e.end }}" required></label>
-<input type="number" min="1" name="seats" placeholder="Total seats" value="{{ e.seats }}" required>
-<textarea name="description" placeholder="Description" required>{{ e.description }}</textarea>
-<p><b>Accessibility offered</b><br>{% for a in ACCESS %}<label><input type="checkbox" name="access" value="{{ a }}" style="width:auto" {% if a in chosen %}checked{% endif %}> {{ a }}</label><br>{% endfor %}</p>
-<button>Publish event</button></form>{% endblock %}""",
+"form.html": """{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:660px;margin:auto">
+  <h1>Event details</h1>
+  <form method="post">""" + TOKEN + """
+    <label for="f-title">Title</label>
+    <input id="f-title" name="title" placeholder="Title" value="{{ e.title }}" required>
+    <div class="grid">
+      <div><label for="f-cat">Category</label><input id="f-cat" name="category" placeholder="Category" value="{{ e.category }}" required></div>
+      <div><label for="f-venue">Venue</label><input id="f-venue" name="venue" placeholder="Venue" value="{{ e.venue }}" required></div>
+    </div>
+    <div class="grid">
+      <div><label for="f-start">Starts</label><input id="f-start" type="datetime-local" name="start" value="{{ e.start }}" required></div>
+      <div><label for="f-end">Ends</label><input id="f-end" type="datetime-local" name="end" value="{{ e.end }}" required></div>
+    </div>
+    <label for="f-seats">Total seats</label>
+    <input id="f-seats" type="number" min="1" name="seats" placeholder="Total seats" value="{{ e.seats }}" required>
+    <label for="f-desc">Description</label>
+    <textarea id="f-desc" name="description" rows="3" placeholder="Description" required>{{ e.description }}</textarea>
+    <p style="margin:12px 0 4px"><b>Accessibility offered</b></p>
+    {% for a in ACCESS %}<label class="check"><input type="checkbox" name="access" value="{{ a }}" {% if a in chosen %}checked{% endif %}> {{ a }}</label>{% endfor %}
+    <button style="margin-top:12px">Publish event</button>
+  </form>
+</div>{% endblock %}""",
 
-"people.html": """{% extends "base.html" %}{% block body %}<h1>{{ e.title }}</h1>
-<form method="post">""" + TOKEN + """<input name="message" placeholder="Write an update for participants" required>
-<button>Post update</button></form><a class="btn" href="/admin/csv/{{ e.id }}">Download CSV</a>
+"people.html": """{% extends "base.html" %}{% block body %}
+<div class="row-between">
+  <h1>{{ e.title }}</h1>
+  <a class="btn btn-outline" href="/admin/csv/{{ e.id }}">Download CSV</a>
+</div>
+<div class="card">
+  <form method="post" class="search-bar" style="margin:0">""" + TOKEN + """
+    <input id="news-msg" name="message" aria-label="Update message" placeholder="Write an update for participants" required>
+    <button>Post update</button>
+  </form>
+</div>
 <div class="card"><table><tr><th>Name</th><th>Email</th><th>Code</th><th>Status</th><th></th></tr>
-{% for r in regs %}<tr><td>{{ r.name }}<br>{{ r.phone }}</td><td>{{ r.email }}</td><td>{{ r.code }}</td>
-<td>{{ 'present' if r.checked else r.status }}</td><td><form method="post" action="/admin/remove/{{ r.code }}">""" + TOKEN + """
-<button>Remove</button></form></td></tr>{% endfor %}</table></div>{% endblock %}""",
+{% for r in regs %}<tr><td>{{ r.name }}<br><span class="muted">{{ r.phone }}</span></td><td>{{ r.email }}</td><td><span class="pill">{{ r.code }}</span></td>
+<td><span class="pill {{ 'pill-yes' if r.checked or r.status == 'confirmed' else 'pill-no' }}">{{ 'present' if r.checked else r.status }}</span></td>
+<td><form method="post" action="/admin/remove/{{ r.code }}">""" + TOKEN + """
+<button class="btn-danger">Remove</button></form></td></tr>{% endfor %}</table></div>{% endblock %}""",
 
 "certificate.html": """{% extends "base.html" %}{% block body %}
-<style>@media print{nav,button{display:none}}</style>
-<div class="card" style="text-align:center;padding:50px"><h1>Certificate of participation</h1>
-<p>This is to certify that</p><h2>{{ r.name }}</h2><p>attended <b>{{ r.title }}</b><br>
-on {{ r.start|nice }} at {{ r.venue }}</p><p>Certificate ID: {{ r.code }}</p></div>
-<button onclick="window.print()">Print or save as PDF</button>{% endblock %}""",
+<div class="card" style="text-align:center;padding:52px 28px;border:3px double var(--leaf)">
+  <span class="pill">Official Attendance Record</span>
+  <h1 style="margin-top:14px">Certificate of participation</h1>
+  <p class="muted">This is to certify that</p>
+  <h2 style="font-size:1.9rem;color:var(--leaf)">{{ r.name }}</h2>
+  <p>attended <b>{{ r.title }}</b><br>{{ r.start|nice }} at {{ r.venue }}</p>
+  <p class="muted" style="margin-top:18px">Certificate ID: <span class="code-box">{{ r.code }}</span></p>
+</div>
+<div class="no-print" style="text-align:center;margin-top:12px">
+  <button onclick="window.print()">Print or save as PDF</button>
+</div>{% endblock %}""",
 
-"checkin.html": """{% extends "base.html" %}{% block body %}<h1>Gate check-in</h1>
-<form method="post" action="/checkin">""" + TOKEN + """<input name="code" value="{{ code }}" placeholder="Ticket code" required autofocus>
-<button>Check in</button></form>{% endblock %}""",
+"checkin.html": """{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:460px;margin:24px auto">
+  <h1>Gate check-in</h1>
+  <form method="post" action="/checkin">""" + TOKEN + """
+    <label for="checkin-code">Ticket code</label>
+    <input id="checkin-code" name="code" value="{{ code }}" placeholder="Ticket code" required autofocus>
+    <button style="width:100%;margin-top:8px">Check in</button>
+  </form>
+</div>{% endblock %}""",
 }
 app.jinja_loader = DictLoader(PAGES)
 
